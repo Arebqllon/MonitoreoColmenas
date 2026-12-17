@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
+import { Style_Script } from 'next/font/google';
 import {
   ArrowRight,
   BatteryCharging,
@@ -14,6 +15,8 @@ import {
   ChartColumnIncreasing,
   Check,
   ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   ClipboardCheck,
   CloudSun,
   Cpu,
@@ -35,6 +38,11 @@ import { EnvironmentalChart } from '@/components/EnvironmentalChart';
 import { RecentAlertsCard } from '@/components/RecentAlertsCard';
 import SectionViews from './components/SectionViews';
 import type { EnvironmentalPoint, RecentAlert, TimeRange } from '@/types/telemetry';
+
+const styleScript = Style_Script({
+  subsets: ['latin'],
+  weight: '400',
+});
 
 const DATA_BY_RANGE: Record<TimeRange, EnvironmentalPoint[]> = {
   '24h': [
@@ -208,6 +216,7 @@ export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeNav, setActiveNav] = useState('Resumen');
   const [showMore, setShowMore] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const filteredHives = useMemo(
     () => HIVES.filter((hive) => hive.code.toLowerCase().includes(searchTerm.trim().toLowerCase())),
@@ -222,47 +231,94 @@ export default function HomePage() {
 
   return (
     <div className="smarthive-app">
-      <aside className="sidebar">
-        <a className="brand" href="#resumen" aria-label="SmartHive, ir al resumen">
-          <span className="brand-mark">
-            <Image className="brand-custom-logo" src="/logo-smarthive.png" alt="Logo SmartHive" width={64} height={64} priority />
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col gap-3 overflow-hidden border-r border-[#d6e7d6] bg-[#e9f2e9] p-3 text-[#1A261E] transition-[width] duration-300 ease-in-out max-[720px]:hidden ${
+          collapsed ? 'w-[76px]' : 'w-[260px]'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          aria-label={collapsed ? 'Abrir menú lateral' : 'Cerrar menú lateral'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Abrir menú' : 'Cerrar menú'}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#cde0cd] bg-white/80 text-[#1F4E2E] transition hover:bg-[#d6e7d6] ${
+            collapsed ? 'self-center' : 'self-end'
+          }`}
+        >
+          {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+        </button>
+
+        <a
+          href="#resumen"
+          aria-label="SmartHive, ir al resumen"
+          className="flex flex-col items-center text-center no-underline"
+        >
+          <span
+            className={`flex items-center justify-center transition-all duration-300 ${
+              collapsed ? 'h-12 w-12' : 'h-36 w-36'
+            }`}
+          >
+            <Image
+              src="/logo-smarthive.png"
+              alt="Logo SmartHive"
+              width={160}
+              height={160}
+              priority
+              className="h-full w-full object-contain"
+            />
           </span>
-          <span className="brand-name">Smart<span>Hive</span></span>
-          <span className="brand-subtitle">SANTA MARTA · APIARIO</span>
+          {!collapsed && (
+            <span className="-mt-9 inline-flex flex-col text-[28px] font-extrabold leading-none">
+              <span className={`${styleScript.className} text-[36px] font-normal text-[#D9822B]`}>
+                Honey
+              </span>
+              <span className="text-[#1F4E2E]">Sight</span>
+            </span>
+          )}
         </a>
 
-        <nav className="sidebar-nav" aria-label="Navegación principal">
-          {SIDE_NAV.map(({ label, href, icon: Icon, badge }) => (
-            <a
-              key={label}
-              href={href}
-              onClick={(event) => { event.preventDefault(); handleNavigation(label); }}
-              className={`sidebar-link ${activeNav === label ? 'is-active' : ''}`}
-            >
-              <Icon size={19} strokeWidth={2.1} />
-              <span>{label}</span>
-              {badge && <b className="nav-badge">{badge}</b>}
-            </a>
-          ))}
+        <nav className="mt-2 flex flex-col gap-1" aria-label="Navegación principal">
+          {SIDE_NAV.map(({ label, href, icon: Icon, badge }) => {
+            const active = activeNav === label;
+            return (
+              <a
+                key={label}
+                href={href}
+                title={collapsed ? label : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  handleNavigation(label);
+                }}
+                className={`relative flex h-11 items-center gap-3 whitespace-nowrap rounded-xl text-sm font-semibold no-underline transition-colors ${
+                  collapsed ? 'justify-center px-0' : 'px-3'
+                } ${
+                  active
+                    ? 'bg-[#d6e7d6] text-[#1F4E2E]'
+                    : 'text-[#1F4E2E] hover:bg-[#d6e7d6] hover:text-[#1F4E2E]'
+                }`}
+              >
+                <Icon size={20} strokeWidth={2.1} className="shrink-0 text-[#1F4E2E]" />
+                {!collapsed && <span>{label}</span>}
+                {badge &&
+                  (collapsed ? (
+                    <b className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-[#C85A53]" />
+                  ) : (
+                    <b className="ml-auto rounded-full bg-[#C85A53] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {badge}
+                    </b>
+                  ))}
+              </a>
+            );
+          })}
         </nav>
-
-        <div className="sidebar-footer-art">
-          <div className="sidebar-art-bee"><Bug size={42} /></div>
-          <p>Cuidando a nuestras abejas</p>
-          <span>protegemos la vida</span>
-          <Sprout className="sidebar-art-leaf" size={22} />
-        </div>
-        <div className="sidebar-footnote">
-          <span className="sidebar-footnote-icon"><Leaf size={15} /></span>
-          <span>Monitoreo inteligente para un apiario más saludable.</span>
-        </div>
       </aside>
 
-      <div className="main-column">
+      <div className={`main-column transition-[margin] duration-300 ease-in-out max-[720px]:!ml-0 ${collapsed ? '!ml-[76px]' : '!ml-[260px]'}`}>
         <header className="mobile-header">
           <a className="mobile-brand" href="#resumen">
             <span className="mobile-brand-mark"><Image className="brand-custom-logo mobile-custom-logo" src="/logo-smarthive.png" alt="Logo SmartHive" width={42} height={42} priority /></span>
-            <span><strong>Smart<span>Hive</span></strong><small>Finca Santa Marta · Apiario</small></span>
+            <span><strong><span className={`${styleScript.className} font-normal`}>Honey</span><span>Sight</span></strong><small>Finca Santa Marta · Apiario</small></span>
           </a>
           <span className="mobile-profile"><UserIconFallback /></span>
         </header>
@@ -473,7 +529,7 @@ export default function HomePage() {
             </article>
           </section>
 
-          <footer className="dashboard-footer">SmartHive Santa Marta <span>·</span> Plataforma de monitoreo y gestión de apiarios</footer>
+          <footer className="dashboard-footer">Honey Sight - Santa Marta <span>·</span> Plataforma de monitoreo y gestión de apiarios</footer>
           </>
           ) : (
             <SectionViews section={activeNav as 'Colmenas' | 'Sensores' | 'Alertas' | 'Inspecciones' | 'Reportes' | 'Configuración'} />
