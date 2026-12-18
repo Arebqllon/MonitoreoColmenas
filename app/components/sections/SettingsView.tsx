@@ -2,7 +2,6 @@
 
 import React, { useId, useMemo, useState } from "react";
 import {
-  Bell,
   BellRing,
   Check,
   CheckCircle2,
@@ -29,16 +28,11 @@ interface ApiarySettings {
   humMin: number;
   humMax: number;
   weightDropPerHour: number;
-  swarmHzMin: number;
-  swarmHzMax: number;
-  trafficDropPct: number;
   telemetryIntervalSec: number;
   notificationsEnabled: boolean;
   criticalAlerts: boolean;
   warningAlerts: boolean;
   dailyDigest: boolean;
-  soundAlerts: boolean;
-  cameraAlerts: boolean;
   weightDropAlerts: boolean;
   alertWebhook: string;
 }
@@ -54,16 +48,11 @@ const DEFAULT_SETTINGS: ApiarySettings = {
   humMin: 50,
   humMax: 70,
   weightDropPerHour: -1.5,
-  swarmHzMin: 200,
-  swarmHzMax: 280,
-  trafficDropPct: 30,
   telemetryIntervalSec: 60,
   notificationsEnabled: true,
   criticalAlerts: true,
   warningAlerts: true,
   dailyDigest: true,
-  soundAlerts: true,
-  cameraAlerts: true,
   weightDropAlerts: true,
   alertWebhook: "",
 };
@@ -656,7 +645,7 @@ const SECTIONS: {
   {
     id: "notificaciones",
     title: "Notificaciones",
-    subtitle: "Avisos, FFT y webhooks",
+    subtitle: "Avisos y webhooks",
     chip: "bg-[#FCEBD6] text-[#B86E14]",
     badgeText: (s) => (s.notificationsEnabled ? "Activas" : "Pausadas"),
     badgeTone: "ok",
@@ -683,9 +672,9 @@ const SECTIONS: {
   {
     id: "servicios",
     title: "Servicios",
-    subtitle: "MQTT, BD e imagen",
+    subtitle: "MQTT y BD",
     chip: "bg-[#E6F0FA] text-[#3B76B8]",
-    badgeText: () => "1/3 listo",
+    badgeText: () => "0/2 listo",
     badgeTone: "warn",
     icon: Server,
   },
@@ -705,13 +694,6 @@ const SERVICES = [
     value: "Pendiente",
     ok: false,
     icon: Server,
-  },
-  {
-    name: "Almacenamiento de imagen",
-    detail: "Capturas de cámara IA y piquera",
-    value: "Listo",
-    ok: true,
-    icon: Bell,
   },
 ];
 
@@ -792,8 +774,6 @@ export function SettingsView() {
     settings.warningAlerts,
     settings.dailyDigest,
     settings.weightDropAlerts,
-    settings.soundAlerts,
-    settings.cameraAlerts,
   ].filter(Boolean).length;
 
   const activeSection = SECTIONS.find((s) => s.id === tab) ?? SECTIONS[0];
@@ -834,10 +814,10 @@ export function SettingsView() {
         <GradientKpi
           tone="blue"
           icon={BellRing}
-          value={`${activeAlertsCount}/6`}
+          value={`${activeAlertsCount}/4`}
           label="Reglas de aviso activas"
           badge="Canales"
-          pct={Math.round((activeAlertsCount / 6) * 100)}
+          pct={Math.round((activeAlertsCount / 4) * 100)}
         />
         <GradientKpi
           tone="green"
@@ -858,10 +838,10 @@ export function SettingsView() {
         <GradientKpi
           tone="red"
           icon={Server}
-          value="1 / 3"
+          value="0 / 2"
           label="Servicios conectados"
           badge="Infra"
-          pct={33}
+          pct={0}
         />
       </div>
 
@@ -1018,18 +998,6 @@ export function SettingsView() {
                         disabled={!settings.notificationsEnabled}
                         onChange={(v) => updateField("weightDropAlerts", v)}
                       />
-                      <CheckRow
-                        label="Anomalías acústicas (FFT / banda de estrés)"
-                        checked={settings.soundAlerts}
-                        disabled={!settings.notificationsEnabled}
-                        onChange={(v) => updateField("soundAlerts", v)}
-                      />
-                      <CheckRow
-                        label="Detecciones de cámara IA (tráfico y Varroa)"
-                        checked={settings.cameraAlerts}
-                        disabled={!settings.notificationsEnabled}
-                        onChange={(v) => updateField("cameraAlerts", v)}
-                      />
                     </div>
                   </div>
                 </div>
@@ -1119,7 +1087,7 @@ export function SettingsView() {
             )}
 
             {tab === "umbrales" && (
-              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-5">
                 <label className="space-y-1 font-semibold text-stone-700">
                   <span>Temp. mín. (°C)</span>
                   <input
@@ -1178,49 +1146,11 @@ export function SettingsView() {
                     className="h-9 w-full rounded-xl border border-stone-200 bg-[#FAF9F5] px-3 font-normal tabular-nums focus:border-[#1F4E2E] focus:bg-white focus:outline-none"
                   />
                 </label>
-                <label className="space-y-1 font-semibold text-stone-700">
-                  <span>Caída tráfico (%)</span>
-                  <input
-                    type="number"
-                    step="5"
-                    min="10"
-                    max="90"
-                    value={settings.trafficDropPct}
-                    onChange={(e) =>
-                      updateField("trafficDropPct", Number(e.target.value))
-                    }
-                    className="h-9 w-full rounded-xl border border-stone-200 bg-[#FAF9F5] px-3 font-normal tabular-nums focus:border-[#1F4E2E] focus:bg-white focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1 font-semibold text-stone-700">
-                  <span>Enjambre mín. (Hz)</span>
-                  <input
-                    type="number"
-                    step="10"
-                    value={settings.swarmHzMin}
-                    onChange={(e) =>
-                      updateField("swarmHzMin", Number(e.target.value))
-                    }
-                    className="h-9 w-full rounded-xl border border-stone-200 bg-[#FAF9F5] px-3 font-normal tabular-nums focus:border-[#1F4E2E] focus:bg-white focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1 font-semibold text-stone-700">
-                  <span>Enjambre máx. (Hz)</span>
-                  <input
-                    type="number"
-                    step="10"
-                    value={settings.swarmHzMax}
-                    onChange={(e) =>
-                      updateField("swarmHzMax", Number(e.target.value))
-                    }
-                    className="h-9 w-full rounded-xl border border-stone-200 bg-[#FAF9F5] px-3 font-normal tabular-nums focus:border-[#1F4E2E] focus:bg-white focus:outline-none"
-                  />
-                </label>
               </div>
             )}
 
             {tab === "servicios" && (
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {SERVICES.map(({ name, detail, value, ok, icon: Icon }) => (
                   <div
                     key={name}
