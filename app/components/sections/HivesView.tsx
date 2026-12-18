@@ -152,14 +152,18 @@ const PRESETS: Record<HiveStatus, Partial<PilotHive>> = {
   },
 };
 
-// Un solo color por estado. "bg" es el fondo completo del panel de detalle.
-const TONE: Record<HiveStatus, { dot: string; soft: string; text: string; bar: string; bg: string }> = {
+// "bg" es el color sólido de las tarjetas pequeñas; "detailBg" aplica transparencia solo a la tarjeta grande.
+const TONE: Record<
+  HiveStatus,
+  { dot: string; soft: string; text: string; bar: string; bg: string; detailBg: string }
+> = {
   Óptima: {
     dot: 'bg-[#2E7D4F]',
     soft: 'bg-[#E8F3EC]',
     text: 'text-[#1F5E38]',
     bar: 'bg-[#2E7D4F]',
     bg: 'bg-gradient-to-br from-[#14452A] via-[#2E7D4F] to-[#4FA36F]',
+    detailBg: 'bg-gradient-to-br from-[#14452A]/80 via-[#2E7D4F]/75 to-[#4FA36F]/70',
   },
   Advertencia: {
     dot: 'bg-[#D9822B]',
@@ -167,6 +171,7 @@ const TONE: Record<HiveStatus, { dot: string; soft: string; text: string; bar: s
     text: 'text-[#8A500F]',
     bar: 'bg-[#D9822B]',
     bg: 'bg-gradient-to-br from-[#8A4A0C] via-[#D9822B] to-[#EFA85A]',
+    detailBg: 'bg-gradient-to-br from-[#8A4A0C]/80 via-[#D9822B]/75 to-[#EFA85A]/70',
   },
   Crítica: {
     dot: 'bg-[#C0453E]',
@@ -174,6 +179,7 @@ const TONE: Record<HiveStatus, { dot: string; soft: string; text: string; bar: s
     text: 'text-[#A3342F]',
     bar: 'bg-[#C0453E]',
     bg: 'bg-gradient-to-br from-[#6E1C18] via-[#C0453E] to-[#E0746D]',
+    detailBg: 'bg-gradient-to-br from-[#6E1C18]/80 via-[#C0453E]/75 to-[#E0746D]/70',
   },
 };
 
@@ -285,8 +291,8 @@ const field =
 const levels: HiveStatus[] = ['Óptima', 'Advertencia', 'Crítica'];
 
 /**
- * Sonido de la colmena. Mientras no haya audio real del micrófono, se sintetiza un zumbido
- * con la frecuencia medida (soundHz). Para audio real, reemplaza esto por un <audio src="..."> o un stream WebSocket.
+- Sonido de la colmena. Mientras no haya audio real del micrófono, se sintetiza un zumbido
+- con la frecuencia medida (soundHz). Para audio real, reemplaza esto por un <audio src="..."> o un stream WebSocket.
  */
 function useHiveSound(hz: number, on: boolean) {
   const osc = useRef<OscillatorNode | null>(null);
@@ -682,7 +688,7 @@ function Detail({ hive, onSimulate }: { hive: PilotHive; onSimulate: (s: HiveSta
   return (
     <div className="space-y-4">
       <section
-        className={`relative overflow-hidden rounded-3xl p-5 text-white transition-colors duration-700 sm:p-7 ${TONE[level].bg}`}
+        className={`relative overflow-hidden rounded-3xl border border-white/25 p-5 text-white shadow-lg backdrop-blur-md transition-colors duration-700 sm:p-7 ${TONE[level].detailBg}`}
       >
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -858,8 +864,8 @@ export function HivesView() {
 
       <header className="space-y-0.5">
         <h1
-          className="text-2xl font-bold tracking-tight sm:text-3xl"
-          style={{ fontFamily: "'Kripa', sans-serif" }}
+          className="text-[18px] font-bold tracking-wide sm:text-[20px]"
+          style={{ fontFamily: "'LemonMilk', sans-serif" }}
         >
           Monitoreo de Colmenas
         </h1>
