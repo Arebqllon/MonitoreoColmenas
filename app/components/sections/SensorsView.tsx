@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,39 +9,39 @@ import {
   Server,
   Signal,
   type LucideIcon,
-} from 'lucide-react';
-import { SurfaceCard } from './ui';
+} from "lucide-react";
+import { SurfaceCard } from "./ui";
 import {
   HIVE_SENSORS,
   SAMPLE_INTERVAL_MIN,
   STATE_META,
   deriveState,
   type SensorState,
-} from './sensors-data';
+} from "./sensors-data";
 
-const IMAGE_SRC = '/sensores.png';
+const IMAGE_SRC = "/sensores.png";
 
 const STATE_STYLE: Record<
   SensorState,
   { ring: string; nodeBg: string; accent: string; accentText: string }
 > = {
   operativo: {
-    ring: 'ring-[#2E7D4F]',
-    nodeBg: 'bg-[#2E7D4F]',
-    accent: '#2E7D4F',
-    accentText: 'text-[#2E7D4F]',
+    ring: "ring-[#2E7D4F]",
+    nodeBg: "bg-[#2E7D4F]",
+    accent: "#2E7D4F",
+    accentText: "text-[#2E7D4F]",
   },
   atencion: {
-    ring: 'ring-[#E08A1E]',
-    nodeBg: 'bg-[#E08A1E]',
-    accent: '#E08A1E',
-    accentText: 'text-[#B86E14]',
+    ring: "ring-[#E08A1E]",
+    nodeBg: "bg-[#E08A1E]",
+    accent: "#E08A1E",
+    accentText: "text-[#B86E14]",
   },
   sin_senal: {
-    ring: 'ring-[#C94A4A]',
-    nodeBg: 'bg-[#C94A4A]',
-    accent: '#C94A4A',
-    accentText: 'text-[#C94A4A]',
+    ring: "ring-[#C94A4A]",
+    nodeBg: "bg-[#C94A4A]",
+    accent: "#C94A4A",
+    accentText: "text-[#C94A4A]",
   },
 };
 
@@ -94,6 +94,41 @@ const CSS = `
 `;
 
 const d = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+const EXCLUDED_SENSOR_NUMBERS = new Set([3, 4]);
+const EXCLUDED_TERMS = [
+  "mems",
+  "micrófono",
+  "microfono",
+  "sonido",
+  "zumbido",
+  "audio",
+  "cámara",
+  "camara",
+  "esp32-cam",
+  "cam",
+];
+
+function isExcludedSensor(
+  sensor: (typeof HIVE_SENSORS)[number],
+  index: number,
+) {
+  const rec = sensor as unknown as Record<string, unknown>;
+  const rawId = String(rec.id ?? rec.code ?? "").toLowerCase();
+  const searchable = [rec.id, rec.code, rec.name, rec.role, rec.variable]
+    .filter((v): v is string => typeof v === "string")
+    .join(" ")
+    .toLowerCase();
+
+  return (
+    EXCLUDED_SENSOR_NUMBERS.has(index + 1) ||
+    rawId === "3" ||
+    rawId === "4" ||
+    rawId === "sensor-3" ||
+    rawId === "sensor-4" ||
+    EXCLUDED_TERMS.some((term) => searchable.includes(term))
+  );
+}
 
 /** Cuenta de 0 al valor cada vez que cambia el sensor. */
 function useCountUp(target: number, resetKey: string) {
@@ -154,8 +189,19 @@ function SummaryTile({
       <div className="relative flex items-center gap-4">
         {/* Anillo de progreso con icono al centro */}
         <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
-          <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90" aria-hidden="true">
-            <circle cx="36" cy="36" r={R} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="5" />
+          <svg
+            viewBox="0 0 72 72"
+            className="absolute inset-0 -rotate-90"
+            aria-hidden="true"
+          >
+            <circle
+              cx="36"
+              cy="36"
+              r={R}
+              fill="none"
+              stroke="rgba(255,255,255,0.25)"
+              strokeWidth="5"
+            />
             <circle
               className="sv-ringdraw"
               cx="36"
@@ -167,7 +213,7 @@ function SummaryTile({
               strokeLinecap="round"
               strokeDasharray={C}
               strokeDashoffset={OFF}
-              style={{ '--c': C, '--off': OFF } as React.CSSProperties}
+              style={{ "--c": C, "--off": OFF } as React.CSSProperties}
             />
           </svg>
           <span className="relative flex h-[50px] w-[50px] items-center justify-center rounded-full bg-black/15 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6">
@@ -179,13 +225,19 @@ function SummaryTile({
           <strong className="block text-2xl font-extrabold leading-none tracking-tight tabular-nums">
             {value}
           </strong>
-          <span className="mt-1 block truncate text-sm font-medium text-white/85">{label}</span>
+          <span className="mt-1 block truncate text-sm font-medium text-white/85">
+            {label}
+          </span>
           <div className="mt-2 flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#1A261E]">
               <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
               {pill}
             </span>
-            {extra && <span className="text-[11px] font-bold tabular-nums text-white/90">{extra}</span>}
+            {extra && (
+              <span className="text-[11px] font-bold tabular-nums text-white/90">
+                {extra}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -204,9 +256,16 @@ function Row({
   delay: number;
 }) {
   return (
-    <div className="sv-up relative flex items-baseline justify-between gap-4 py-2.5" style={d(delay)}>
-      <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">{label}</span>
-      <span className="text-right text-xs font-semibold text-[#1A261E]">{children}</span>
+    <div
+      className="sv-up relative flex items-baseline justify-between gap-4 py-2.5"
+      style={d(delay)}
+    >
+      <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+        {label}
+      </span>
+      <span className="text-right text-xs font-semibold text-[#1A261E]">
+        {children}
+      </span>
       <span
         className="sv-line absolute inset-x-0 bottom-0 h-px bg-stone-200"
         style={d(delay + 80)}
@@ -218,26 +277,30 @@ function Row({
 
 // Salud promedio (%) de un grupo de sensores: el mismo dato "% OK" del detalle.
 const avgHealth = (list: { health: number }[]) =>
-  list.length ? Math.round(list.reduce((sum, s) => sum + s.health, 0) / list.length) : 0;
+  list.length
+    ? Math.round(list.reduce((sum, s) => sum + s.health, 0) / list.length)
+    : 0;
 
 export function SensorsView() {
   const sensors = useMemo(
     () =>
-      HIVE_SENSORS.map((s) => ({
-        ...s,
-        state: deriveState(s.health, s.minutesSinceReading),
-      })),
+      HIVE_SENSORS.filter((s, index) => !isExcludedSensor(s, index)).map(
+        (s) => ({
+          ...s,
+          state: deriveState(s.health, s.minutesSinceReading),
+        }),
+      ),
     [],
   );
 
-  const [activeId, setActiveId] = useState<string>(sensors[0].id);
+  const [activeId, setActiveId] = useState<string>(sensors[0]?.id ?? "");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const counts = useMemo(
     () => ({
-      operativo: sensors.filter((s) => s.state === 'operativo').length,
-      atencion: sensors.filter((s) => s.state === 'atencion').length,
-      sin_senal: sensors.filter((s) => s.state === 'sin_senal').length,
+      operativo: sensors.filter((s) => s.state === "operativo").length,
+      atencion: sensors.filter((s) => s.state === "atencion").length,
+      sin_senal: sensors.filter((s) => s.state === "sin_senal").length,
     }),
     [sensors],
   );
@@ -245,9 +308,9 @@ export function SensorsView() {
   const healthByState = useMemo(
     () => ({
       todos: avgHealth(sensors),
-      operativo: avgHealth(sensors.filter((s) => s.state === 'operativo')),
-      atencion: avgHealth(sensors.filter((s) => s.state === 'atencion')),
-      sin_senal: avgHealth(sensors.filter((s) => s.state === 'sin_senal')),
+      operativo: avgHealth(sensors.filter((s) => s.state === "operativo")),
+      atencion: avgHealth(sensors.filter((s) => s.state === "atencion")),
+      sin_senal: avgHealth(sensors.filter((s) => s.state === "sin_senal")),
     }),
     [sensors],
   );
@@ -264,11 +327,18 @@ export function SensorsView() {
   const ActiveIcon = active.icon;
 
   const healthCount = useCountUp(active.health, active.id);
-  const missedCycles = Math.min(3, Math.floor(active.minutesSinceReading / SAMPLE_INTERVAL_MIN));
-  const num = String(activeIndex + 1).padStart(2, '0');
+  const missedCycles = Math.min(
+    3,
+    Math.floor(active.minutesSinceReading / SAMPLE_INTERVAL_MIN),
+  );
+  const num = String(activeIndex + 1).padStart(2, "0");
 
-  const goPrev = () => setActiveId(sensors[(activeIndex - 1 + sensors.length) % sensors.length].id);
-  const goNext = () => setActiveId(sensors[(activeIndex + 1) % sensors.length].id);
+  const goPrev = () =>
+    setActiveId(
+      sensors[(activeIndex - 1 + sensors.length) % sensors.length].id,
+    );
+  const goNext = () =>
+    setActiveId(sensors[(activeIndex + 1) % sensors.length].id);
 
   const goToState = (state: SensorState) => {
     const hit = sensors.find((s) => s.state === state);
@@ -281,7 +351,12 @@ export function SensorsView() {
 
       {/* Encabezado: solo título y subtítulo */}
       <div>
-        <h1 className="text-[18px] font-bold tracking-wide sm:text-[20px]" style={{ fontFamily: "'LemonMilk', sans-serif" }}>Monitoreo de Sensores</h1>
+        <h1
+          className="text-[18px] font-bold tracking-wide sm:text-[20px]"
+          style={{ fontFamily: "'LemonMilk', sans-serif" }}
+        >
+          Monitoreo de Sensores
+        </h1>
         <p className="mt-1 text-sm text-stone-500">
           Hardware de cada colmena y su estado: ¿está en condiciones de operar?
         </p>
@@ -307,39 +382,39 @@ export function SensorsView() {
           value={`${counts.operativo} / ${total}`}
           label="Operativos"
           pill={STATE_META.operativo.label}
-          extra={counts.operativo ? `${healthByState.operativo} %` : '—'}
+          extra={counts.operativo ? `${healthByState.operativo} %` : "—"}
           pct={healthByState.operativo}
           gradient="from-[#1F5E39] to-[#4E9E6C]"
           dot={STATE_META.operativo.dot}
           title={`${STATE_META.operativo.verdict} · salud promedio`}
           delay={80}
-          onClick={() => goToState('operativo')}
+          onClick={() => goToState("operativo")}
         />
         <SummaryTile
           icon={Radio}
           value={`${counts.atencion} / ${total}`}
           label="Requieren atención"
           pill={STATE_META.atencion.label}
-          extra={counts.atencion ? `${healthByState.atencion} %` : '—'}
+          extra={counts.atencion ? `${healthByState.atencion} %` : "—"}
           pct={healthByState.atencion}
           gradient="from-[#B8681A] to-[#EDB05F]"
           dot={STATE_META.atencion.dot}
           title={`${STATE_META.atencion.verdict} · salud promedio`}
           delay={160}
-          onClick={() => goToState('atencion')}
+          onClick={() => goToState("atencion")}
         />
         <SummaryTile
           icon={Server}
           value={`${counts.sin_senal} / ${total}`}
           label={`Sin lectura > ${SAMPLE_INTERVAL_MIN * 3} min`}
           pill={STATE_META.sin_senal.label}
-          extra={counts.sin_senal ? `${healthByState.sin_senal} %` : '—'}
+          extra={counts.sin_senal ? `${healthByState.sin_senal} %` : "—"}
           pct={healthByState.sin_senal}
           gradient="from-[#8E3434] to-[#DD7B78]"
           dot={STATE_META.sin_senal.dot}
           title={`${STATE_META.sin_senal.verdict} · salud promedio`}
           delay={240}
-          onClick={() => goToState('sin_senal')}
+          onClick={() => goToState("sin_senal")}
         />
       </div>
 
@@ -355,7 +430,7 @@ export function SensorsView() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={IMAGE_SRC}
-                alt="Vista despiezada del nodo de colmena: tapa acrílica, cuadro con panal, sensores, ESP32, cámara, micrófono, HX711 y celdas de carga"
+                alt="Vista despiezada del nodo de colmena: tapa acrílica, cuadro con panal, sensores, ESP32, HX711 y celdas de carga"
                 width={1728}
                 height={2304}
                 className="block h-auto max-h-[68vh] w-auto max-w-full rounded-xl"
@@ -381,8 +456,8 @@ export function SensorsView() {
                       isActive
                         ? `z-20 scale-[1.03] bg-white/15 ring-2 ring-offset-0 ${style.ring}`
                         : isHovered
-                          ? 'z-10 bg-white/15 ring-2 ring-stone-500/60'
-                          : 'z-10 ring-1 ring-white/40 hover:bg-white/10'
+                          ? "z-10 bg-white/15 ring-2 ring-stone-500/60"
+                          : "z-10 ring-1 ring-white/40 hover:bg-white/10"
                     }`}
                     style={{
                       left: `${Math.max(0, s.spot.x - 1.5)}%`,
@@ -402,7 +477,7 @@ export function SensorsView() {
                       <span
                         className={`relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-white text-[10px] font-black text-white shadow-md transition-transform duration-300 ${
                           style.nodeBg
-                        } ${isActive ? 'scale-110' : 'opacity-95 group-hover:scale-110'}`}
+                        } ${isActive ? "scale-110" : "opacity-95 group-hover:scale-110"}`}
                       >
                         {i + 1}
                       </span>
@@ -410,7 +485,9 @@ export function SensorsView() {
 
                     <span
                       className={`pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1A261E] px-2.5 py-1 text-[10px] font-bold text-white shadow-lg transition-all duration-150 ${
-                        isHovered && !isActive ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+                        isHovered && !isActive
+                          ? "translate-y-0 opacity-100"
+                          : "translate-y-1 opacity-0"
                       }`}
                     >
                       {s.name}
@@ -435,7 +512,9 @@ export function SensorsView() {
               {/* Encabezado */}
               <div className="sv-slide relative" style={d(0)}>
                 <div className="flex items-center gap-2.5">
-                  <span className={`flex h-9 w-9 items-center justify-center ${st.accentText}`}>
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center ${st.accentText}`}
+                  >
                     <ActiveIcon className="h-7 w-7" strokeWidth={1.6} />
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-stone-400">
@@ -446,7 +525,9 @@ export function SensorsView() {
                 <h3 className="mt-2 text-4xl font-black leading-none tracking-tight text-[#1A261E] sm:text-5xl">
                   {active.name}
                 </h3>
-                <p className={`mt-2 text-sm font-semibold ${st.accentText}`}>{active.variable}</p>
+                <p className={`mt-2 text-sm font-semibold ${st.accentText}`}>
+                  {active.variable}
+                </p>
 
                 <p className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#1A261E]">
                   <span className="relative flex h-2.5 w-2.5">
@@ -456,13 +537,15 @@ export function SensorsView() {
                     />
                     <span
                       className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                        active.state !== 'operativo' ? 'sv-blink' : ''
+                        active.state !== "operativo" ? "sv-blink" : ""
                       }`}
                       style={{ background: st.accent }}
                     />
                   </span>
                   {activeMeta.label}
-                  <span className="font-medium text-stone-400">· {activeMeta.verdict}</span>
+                  <span className="font-medium text-stone-400">
+                    · {activeMeta.verdict}
+                  </span>
                 </p>
               </div>
 
@@ -480,7 +563,11 @@ export function SensorsView() {
                 <div className="relative mt-3 h-[3px] w-full bg-stone-200">
                   <div
                     className="sv-line absolute inset-y-0 left-0"
-                    style={{ width: `${active.health}%`, background: st.accent, ...d(300) }}
+                    style={{
+                      width: `${active.health}%`,
+                      background: st.accent,
+                      ...d(300),
+                    }}
                   />
                 </div>
               </div>
@@ -504,10 +591,14 @@ export function SensorsView() {
                       <span
                         key={n}
                         className="h-1.5 w-5 rounded-full"
-                        style={{ background: n < missedCycles ? st.accent : '#E7E5E4' }}
+                        style={{
+                          background: n < missedCycles ? st.accent : "#E7E5E4",
+                        }}
                       />
                     ))}
-                    <span className="ml-1 tabular-nums text-stone-500">{missedCycles}/3</span>
+                    <span className="ml-1 tabular-nums text-stone-500">
+                      {missedCycles}/3
+                    </span>
                   </span>
                 </Row>
                 <Row label="Ubicación" delay={630}>
